@@ -579,7 +579,7 @@ function form(){
   <div class="panel"><h2>${A("Specificații","Specifications")}</h2><p class="hint" style="margin-top:-8px">${A("Completează doar ce știi. Câmpurile goale nu apar pe site.","Fill in only what you know. Empty fields don't appear on the site.")}</p><div class="fs">${SPEC_KEYS.map(k=>`<label class="f">${L().spec[k]}<input data-s="${k}" value="${esc(f.specs[k]||"")}"></label>`).join("")}</div></div>
   <div class="bar-s"><span class="err" id="ferr">${esc(f.err)}</span><span class="ok" id="fmsg">${esc(f.msg)}</span>${f.isNew?"":`<button type="button" class="btn" id="del"${f.busy?" disabled":""}>${A("Șterge aparatul","Delete camera")}</button>`}<button type="submit" class="btn dk"${f.busy?" disabled":""}>${f.busy?A("Se salvează…","Saving…"):A("Salvează","Save")}</button></div></form></section>`;
 }
-async function resize(file){const bm=await createImageBitmap(file);const s=Math.min(1,2400/Math.max(bm.width,bm.height));const cv=document.createElement("canvas");cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error(A("Nu pot procesa imaginea.","Can't process the image."))),"image/webp",.88))}
+async function resize(file){const bm=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(bm.width,bm.height));const cv=document.createElement("canvas");cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error(A("Nu pot procesa imaginea.","Can't process the image."))),"image/webp",.8))}
 function addFiles(list){for(const file of list){if(file.type.startsWith("image/"))F.photos.push({file,label:"",name:file.name||"",prev:URL.createObjectURL(file)})}render()}
 function confirmBox(text){return new Promise(res=>{const d=$("#dlg");$("#dlg-t").textContent=text;$("#dlg-no").textContent=A("Anulează","Cancel");$("#dlg-yes").textContent=A("Șterge","Delete");const done=v=>{d.close();res(v)};$("#dlg-yes").onclick=()=>done(true);$("#dlg-no").onclick=()=>done(false);d.showModal()})}
 async function save(){
@@ -705,7 +705,9 @@ function render(){
   if(r.v=="home")startMarquee();
   if(r.v=="brand")drawMap();
   if(r.v=="brands")drawMinis();
+  if(r.v=="camera")preloadGal(r.slug);
 }
+const PRE=new Set();function preloadGal(slug){const c=pub().find(x=>x.slug===slug);if(!c)return;for(const p of (c.photos||[]).slice(1)){const u=src(p.id);if(u&&!PRE.has(u)){PRE.add(u);const im=new Image();im.decoding="async";im.src=u}}}
 let GEO=false,GEOP=null;const MAPC=new Map();
 function loadGeo(){if(!GEO){try{BMap.loadMap(JSON.parse(document.getElementById("geo-data").textContent));GEO=true}catch(_){}}return Promise.resolve()}
 async function drawMap(){
