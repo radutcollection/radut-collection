@@ -344,7 +344,7 @@ const S={rep:{open:false,name:"",email:"",msg:"",err:{},status:"",busy:false},re
 try{const l=localStorage.getItem("rc-lang");if(l==="ro"||l==="en")S.lang=l;}catch(e){}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const MEDIA={"ad850d9be8dda661b2afd2d218b93133": "webp", "e5f1ed0e0198eee716c7b02671b612d6": "webp", "dd23c333ab5215ebc71f9c5055074bae": "webp", "2f59b98a5621e767eb2d4446d94acfbf": "webp", "913f54bfab302873503644a100c49b9b": "webp", "32d1ed95ed55d021a0953a10a65f0d6d": "webp", "db92073eefc2d1098f6fc6f15670cdbf": "webp"};
+const MEDIA={"ad850d9be8dda661b2afd2d218b93133": "webp", "e5f1ed0e0198eee716c7b02671b612d6": "webp", "dd23c333ab5215ebc71f9c5055074bae": "webp", "2f59b98a5621e767eb2d4446d94acfbf": "webp", "913f54bfab302873503644a100c49b9b": "webp", "32d1ed95ed55d021a0953a10a65f0d6d": "webp", "db92073eefc2d1098f6fc6f15670cdbf": "webp", "196deba11304e247eb9e6b2f532f1b9f": "webp", "658242e0b93ff36caed7a04d01a89258": "webp", "6a12873a2bce66af7244615eccdea5bb": "webp", "362b09a205cc10632292666216579f02": "webp", "436a72b6935d468cf2ad219b27079370": "webp", "7fa7194c3577f19d80f40b79fef5df8d": "webp", "078da404a5ca322c1bd6a3f5befb2cd6": "webp"};
 const src=id=>{if(!id)return "";id=String(id);if(id.startsWith("sb:"))return (window.RADUT_CONFIG||{}).url+"/storage/v1/object/public/photos/"+id.slice(3);const e=MEDIA[id];return e?"/media/"+id+"."+e:""};
 const no=n=>String(n||0).padStart(3,"0");
 const L=()=>T[S.lang];
