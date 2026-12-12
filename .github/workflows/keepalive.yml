@@ -10,6 +10,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Query the database
         run: |
-          URL=$(grep -o 'url: *"[^"]*"' config.js | sed 's/.*"\(.*\)"/\1/')
-          KEY=$(grep -o 'key: *"[^"]*"' config.js | sed 's/.*"\(.*\)"/\1/')
+          URL=$(grep -o 'url: *"[^"]*"' public/config.js | sed 's/.*"\(.*\)"/\1/')
+          KEY=$(grep -o 'key: *"[^"]*"' public/config.js | sed 's/.*"\(.*\)"/\1/')
           curl -fsS "$URL/rest/v1/docs?select=path&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" > /dev/null
