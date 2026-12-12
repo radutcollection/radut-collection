@@ -758,7 +758,7 @@ document.addEventListener("click",e=>{
   if(t.id=="clr"){S.filter=null;render();return}
   if(t.id=="lm"){S.shown+=12;render();return}
   if(t.dataset.fact){S.fact=Number(t.dataset.fact);render();document.querySelector(`.farr${t.classList.contains("dk")?".dk":":not(.dk)"}`)?.focus();return}
-  if(t.dataset.g){S.gal=Number(t.dataset.g);render();return}
+  if(t.dataset.g){S.gal=Number(t.dataset.g);const r=route(),cur=document.querySelector(".gal");if(r.v=="camera"&&cur){const tmp=document.createElement("div");tmp.innerHTML=camera(r.slug);const nx=tmp.querySelector(".gal");if(nx){const cls=t.classList.contains("prev")?".prev":".next";cur.replaceWith(nx);nx.querySelector(".gal-arr"+cls)?.focus();return}}render();return}
   if(t.dataset.jump){document.getElementById(t.dataset.jump)?.scrollIntoView({behavior:"smooth"});return}
   if(t.matches('a[href^="#"]')&&t.getAttribute("href")!="#"){S.gal=0;if(t.getAttribute("href")=="#collection"&&!t.closest(".chips"))S.filter=null;window.scrollTo(0,0)}
   if(!F)return;
