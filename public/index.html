@@ -288,6 +288,7 @@ footer.bot{margin-top:64px}footer.bot .in{padding-block:36px;flex-direction:colu
 /* Supabase backend: same API the site used on Claude (db, user, assets) */
 (function(){
   const C=window.RADUT_CONFIG||{};
+  window.__RECOVERY=/type=recovery/.test(location.hash);
   const sb=(window.supabase&&C.url&&C.key)?window.supabase.createClient(C.url,C.key):null;window.SB=sb;
   const cl={},dl={};let isAdmin=false,uid=null;
   const coll=p=>p.split("/")[0];
@@ -363,6 +364,7 @@ function chrome(){
 }
 function route(){
   const h=decodeURIComponent(location.hash.slice(1));
+  if(window.__RECOVERY||h.includes("access_token="))return{v:"reset"};
   if(h.startsWith("camera-"))return{v:"camera",slug:h.slice(7)};
   if(h.startsWith("brand-"))return{v:"brand",slug:h.slice(6)};
   if(h.startsWith("admin-edit-"))return{v:"admin-edit",id:h.slice(11)};
@@ -642,7 +644,7 @@ async function saveBrand(f){const m=$("#b-msg"),v=n=>(f.elements[n]?.value||"").
     BF={slug:f.dataset.slug,files:[null,null],prev:["",""],rm:[false,false]};await S.db.doc("brands/"+f.dataset.slug).set(data);S.brands[f.dataset.slug]=data;if(m)m.textContent=A("Salvat.","Saved.")}catch(e){if(m)m.textContent=A("Nu s-a putut salva.","Could not save.")}}
 
 /* ---------- render + events ---------- */
-let LG={email:"",busy:false,err:""};
+let LG={email:"",busy:false,err:"",info:""};
 function loginPage(){
   if(!S.authReady)return `<div class="c"><p class="empty">…</p></div>`;
   return `<section class="c"><div class="contact" style="max-width:440px;margin:0 auto"><h1 class="hp">${A("Intră în Admin","Admin sign in")}</h1>
@@ -650,8 +652,32 @@ function loginPage(){
   <label class="f">Email<input type="email" id="lg-email" autocomplete="username" value="${esc(LG.email)}" required></label>
   <label class="f">${A("Parolă","Password")}<input type="password" id="lg-pass" autocomplete="current-password" required></label>
   ${LG.err?`<p class="err" role="alert" style="margin:0">${esc(LG.err)}</p>`:""}
-  <button type="submit" class="btn dk"${LG.busy?" disabled":""}>${LG.busy?A("Se verifică…","Checking…"):A("Intră","Sign in")}</button></form></div></section>`;
+  <button type="submit" class="btn dk"${LG.busy?" disabled":""}>${LG.busy?A("Se verifică…","Checking…"):A("Intră","Sign in")}</button>
+  ${LG.info?`<p role="status" style="margin:0">${esc(LG.info)}</p>`:""}
+  <button type="button" id="lg-forgot" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;align-self:center">${A("Ai uitat parola?","Forgot your password?")}</button></form></div></section>`;
 }
+async function doForgot(){const email=($("#lg-email")?.value||"").trim();LG.email=email;LG.info="";
+  if(!email){LG.err=A("Scrie mai întâi emailul.","Enter your email first.");render();return}
+  LG.err="";try{const{error}=await window.SB.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;LG.info=A("Ți-am trimis pe email un link pentru parolă nouă.","I sent you an email with a link to set a new password.")}
+  catch(e){LG.err=A("Nu s-a putut trimite emailul. Încearcă din nou peste un minut.","Could not send the email. Try again in a minute.")}render()}
+let RS={busy:false,err:"",ok:false};
+function resetPage(){
+  if(!S.authReady)return `<div class="c"><p class="empty">…</p></div>`;
+  return `<section class="c"><div class="contact" style="max-width:440px;margin:0 auto"><h1 class="hp">${A("Parolă nouă","New password")}</h1>
+  <form id="pwform" class="ccard" novalidate style="display:flex;flex-direction:column;gap:16px">
+  <label class="f">${A("Parolă nouă","New password")}<input type="password" id="rs-p1" autocomplete="new-password" minlength="8" required></label>
+  <label class="f">${A("Repetă parola","Repeat password")}<input type="password" id="rs-p2" autocomplete="new-password" minlength="8" required></label>
+  ${RS.err?`<p class="err" role="alert" style="margin:0">${esc(RS.err)}</p>`:""}
+  <button type="submit" class="btn dk"${RS.busy?" disabled":""}>${RS.busy?A("Se salvează…","Saving…"):A("Salvează parola","Save password")}</button></form></div></section>`;
+}
+async function doReset(){const p1=$("#rs-p1").value,p2=$("#rs-p2").value;
+  if(p1.length<8){RS.err=A("Parola trebuie să aibă minim 8 caractere.","The password needs at least 8 characters.");render();return}
+  if(p1!==p2){RS.err=A("Parolele nu se potrivesc.","The passwords don't match.");render();return}
+  RS.busy=true;RS.err="";render();
+  try{const{data}=await window.SB.auth.getSession();if(!data||!data.session)throw new Error("nosession");
+    const{error}=await window.SB.auth.updateUser({password:p1});if(error)throw error;
+    window.__RECOVERY=false;history.replaceState(null,"",location.pathname+"#admin");location.reload()}
+  catch(e){RS.busy=false;RS.err=e.message=="nosession"?A("Linkul a expirat. Cere unul nou din pagina de login.","The link has expired. Request a new one from the sign-in page."):A("Nu s-a putut salva parola.","Could not save the password.");render()}}
 async function doLogin(){const email=$("#lg-email").value.trim(),pass=$("#lg-pass").value;LG.email=email;if(!email||!pass){LG.err=A("Completează emailul și parola.","Enter your email and password.");render();return}
   LG.busy=true;LG.err="";render();
   try{const{error}=await window.SB.auth.signInWithPassword({email,password:pass});if(error)throw error;const r=await window.SB.rpc("is_admin");if(!r.data){await window.SB.auth.signOut();throw new Error("noadmin")}
@@ -662,7 +688,8 @@ function render(){
   if(marqueeStop){marqueeStop();marqueeStop=null}
   const r=route();chrome();
   let html;
-  if(r.v=="login")html=S.canEdit?adminList():loginPage();
+  if(r.v=="reset")html=resetPage();
+  else if(r.v=="login")html=S.canEdit?adminList():loginPage();
   else if(r.v=="collection")html=collection();
   else if(r.v=="camera")html=camera(r.slug);
   else if(r.v=="brand")html=brandPage(r.slug);
@@ -740,7 +767,7 @@ document.addEventListener("click",e=>{
   if(t.id=="addfact"){F.factsEn.push("");F.factsRo.push("");render();return}
   if(t.id=="del"){del();return}
 });
-document.addEventListener("click",async e=>{if(e.target.id=="set-save")saveSettings();if(e.target.id=="logout"){doLogout();return}const dr=e.target.closest?.("[data-delrep]");if(dr){if(!(await confirmBox(A("Ștergi această semnalare?","Delete this report?"))))return;try{const[doc,id]=dr.dataset.delrep.split("|");const ref=S.db.doc("reports/"+doc);const sn=await ref.get();if(sn.exists){const items=(sn.data().items||[]).filter(x=>x.id!==id);if(items.length)await ref.set({items});else await ref.delete()}}catch(_){}return}const dm=e.target.closest?.("[data-delmsg]");if(dm){if(!(await confirmBox(A("Ștergi definitiv acest mesaj?","Permanently delete this message?"))))return;try{const[doc,id]=dm.dataset.delmsg.split("|");const ref=S.db.doc("messages/"+doc);const sn=await ref.get();if(sn.exists){const items=(sn.data().items||[]).filter(x=>x.id!==id);if(items.length)await ref.set({items});else await ref.delete()}}catch(_){}}});
+document.addEventListener("click",async e=>{if(e.target.id=="set-save")saveSettings();if(e.target.id=="lg-forgot"){doForgot();return}if(e.target.id=="logout"){doLogout();return}const dr=e.target.closest?.("[data-delrep]");if(dr){if(!(await confirmBox(A("Ștergi această semnalare?","Delete this report?"))))return;try{const[doc,id]=dr.dataset.delrep.split("|");const ref=S.db.doc("reports/"+doc);const sn=await ref.get();if(sn.exists){const items=(sn.data().items||[]).filter(x=>x.id!==id);if(items.length)await ref.set({items});else await ref.delete()}}catch(_){}return}const dm=e.target.closest?.("[data-delmsg]");if(dm){if(!(await confirmBox(A("Ștergi definitiv acest mesaj?","Permanently delete this message?"))))return;try{const[doc,id]=dm.dataset.delmsg.split("|");const ref=S.db.doc("messages/"+doc);const sn=await ref.get();if(sn.exists){const items=(sn.data().items||[]).filter(x=>x.id!==id);if(items.length)await ref.set({items});else await ref.delete()}}catch(_){}}});
 async function saveSettings(){const m=$("#set-msg");try{const email=$("#set-email").value.trim(),instagram=$("#set-ig").value.trim(),siteUrl=$("#set-url").value.trim();await S.db.doc("settings/site").set({email,instagram,siteUrl});m.textContent=A("Salvat.","Saved.")}catch(e){m.textContent=A("Nu s-a putut salva.","Could not save.")}}
 document.addEventListener("input",e=>{
   const t=e.target;
@@ -761,7 +788,7 @@ document.addEventListener("change",e=>{
   if(F&&t.dataset.c){F[t.dataset.c]=t.checked;return}
   if(F&&t.dataset.k&&t.tagName=="SELECT"){F[t.dataset.k]=t.value}
 });
-document.addEventListener("submit",e=>{if(e.target.id=="lform"){e.preventDefault();doLogin();return}if(e.target.id=="bform"){e.preventDefault();saveBrand(e.target);return}if(e.target.id=="rform"){e.preventDefault();if(!S.rep.busy)sendReport();return}if(e.target.id=="cform"){e.preventDefault();if(!S.cf.busy)sendMsg();return}if(e.target.id=="cf"){e.preventDefault();if(!F.busy)save()}});
+document.addEventListener("submit",e=>{if(e.target.id=="lform"){e.preventDefault();doLogin();return}if(e.target.id=="pwform"){e.preventDefault();doReset();return}if(e.target.id=="bform"){e.preventDefault();saveBrand(e.target);return}if(e.target.id=="rform"){e.preventDefault();if(!S.rep.busy)sendReport();return}if(e.target.id=="cform"){e.preventDefault();if(!S.cf.busy)sendMsg();return}if(e.target.id=="cf"){e.preventDefault();if(!F.busy)save()}});
 document.addEventListener("dragover",e=>{const d=e.target.closest?.("#drop");if(d){e.preventDefault();d.classList.add("over")}});
 document.addEventListener("dragleave",e=>{e.target.closest?.("#drop")?.classList.remove("over")});
 document.addEventListener("drop",e=>{const d=e.target.closest?.("#drop");if(d){e.preventDefault();d.classList.remove("over");addFiles(e.dataTransfer.files)}});
