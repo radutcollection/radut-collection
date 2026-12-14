@@ -194,6 +194,7 @@ h1,h2{margin:0;font-weight:600;text-wrap:balance}
 .bcard:hover .bcard-m svg,.bcard:focus-visible .bcard-m svg{transform:scale(1.01)}
 .bcard-t{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 4px}
 .bcard-t div{display:flex;flex-direction:column;gap:2px;min-width:0}.bcard-t b{font-size:19px;font-weight:600;letter-spacing:-.02em}.bcard-t div span{font-size:16px}
+.bcard-t .bc-c{display:inline-flex;align-items:center;gap:8px}
 .bcard .bn{flex:none;width:36px;height:36px;border-radius:var(--r);border:1px solid var(--h);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600}
 @media(max-width:640px){.bcard-m{height:140px;border-radius:18px}.bcard-t b{font-size:17px}}
 /* share */
@@ -456,8 +457,8 @@ function brandPage(slug){
 }
 function brandsPage(){
   const d=L(),m=new Map();pub().forEach(c=>{if(!c.brand)return;const k=bslug(c.brand);const x=m.get(k)||{slug:k,name:c.brand,country:S.brands[k]?.country||c.brandCountry||"",n:0};x.n++;m.set(k,x)});
-  const bl=[...m.values()].sort((a,b)=>a.name.localeCompare(b.name));
-  return `<div class="c ph-head"><h1 class="hp">${d.brandsT}</h1></div><section class="c">${!S.loaded&&!bl.length?status():bl.length?`<div class="g3">${bl.map(b=>`<a class="bcard" href="#brand-${esc(b.slug)}"><div class="bcard-m" data-country="${esc(b.country)}"></div><div class="bcard-t"><div><b>${esc(b.name)}</b>${b.country?`<span>${esc(b.country)}</span>`:""}</div><span class="bn" aria-label="${esc(d.count(b.n))}">${b.n}</span></div></a>`).join("")}</div>`:`<p class="empty">${d.emptyColl}</p>`}</section>`;
+  const bl=[...m.values()].sort((a,b)=>a.name.localeCompare(b.name));if(!GEO)loadGeo();
+  return `<div class="c ph-head"><h1 class="hp">${d.brandsT}</h1></div><section class="c">${!S.loaded&&!bl.length?status():bl.length?`<div class="g3">${bl.map(b=>`<a class="bcard" href="#brand-${esc(b.slug)}"><div class="bcard-m" data-country="${esc(b.country)}"></div><div class="bcard-t"><div><b>${esc(b.name)}</b>${b.country?`<span class="bc-c">${(f=>f?`<span class="flg" aria-hidden="true">${f}</span>`:"")(flagFor(b.country))}${esc(b.country)}</span>`:""}</div><span class="bn" aria-label="${esc(d.count(b.n))}">${b.n}</span></div></a>`).join("")}</div>`:`<p class="empty">${d.emptyColl}</p>`}</section>`;
 }
 function notFound(cam){
   const d=L(),n=d.nf;
