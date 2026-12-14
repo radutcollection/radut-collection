@@ -458,7 +458,7 @@ function brandPage(slug){
 function brandsPage(){
   const d=L(),m=new Map();pub().forEach(c=>{if(!c.brand)return;const k=bslug(c.brand);const x=m.get(k)||{slug:k,name:c.brand,country:S.brands[k]?.country||c.brandCountry||"",n:0};x.n++;m.set(k,x)});
   const bl=[...m.values()].sort((a,b)=>a.name.localeCompare(b.name));if(!GEO)loadGeo();
-  return `<div class="c ph-head"><h1 class="hp">${d.brandsT}</h1></div><section class="c">${!S.loaded&&!bl.length?status():bl.length?`<div class="g3">${bl.map(b=>`<a class="bcard" href="#brand-${esc(b.slug)}"><div class="bcard-m" data-country="${esc(b.country)}"></div><div class="bcard-t"><div><b>${esc(b.name)}</b>${b.country?`<span class="bc-c">${(f=>f?`<span class="flg" aria-hidden="true">${f}</span>`:"")(flagFor(b.country))}${esc(b.country)}</span>`:""}</div><span class="bn" aria-label="${esc(d.count(b.n))}">${b.n}</span></div></a>`).join("")}</div>`:`<p class="empty">${d.emptyColl}</p>`}</section>`;
+  return `<div class="c ph-head"><h1 class="hp">${d.brandsT}</h1></div><section class="c">${!S.loaded&&!bl.length?status():bl.length?`<div class="g3">${bl.map(b=>`<a class="bcard" href="#brand-${esc(b.slug)}"><div class="bcard-m" data-country="${esc(b.country)}"></div><div class="bcard-t"><div><b class="bc-c">${esc(b.name)}${(f=>f?`<span class="flg" aria-hidden="true">${f}</span>`:"")(flagFor(b.country))}</b>${b.country?`<span>${esc(b.country)}</span>`:""}</div><span class="bn" aria-label="${esc(d.count(b.n))}">${b.n}</span></div></a>`).join("")}</div>`:`<p class="empty">${d.emptyColl}</p>`}</section>`;
 }
 function notFound(cam){
   const d=L(),n=d.nf;
