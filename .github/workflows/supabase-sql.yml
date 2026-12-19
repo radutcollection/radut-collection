@@ -1,0 +1,73 @@
+name: Run new SQL scripts in Supabase
+
+# Runs every .sql file in supabase/ that was added or changed in a push to main.
+# Needs the repository secret SUPABASE_DB_URL (Session pooler connection string).
+
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/**.sql"]
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "SQL file to run (e.g. supabase/10-agfa-optima-500-sensor.sql)"
+        required: true
+
+concurrency:
+  group: supabase-sql
+  cancel-in-progress: false
+
+jobs:
+  run-sql:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the secret
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::error::The SUPABASE_DB_URL secret is missing. Add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Find the scripts to run
+        id: files
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          MANUAL: ${{ github.event.inputs.file }}
+        run: |
+          if [ -n "$MANUAL" ]; then
+            echo "$MANUAL" > files.txt
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            : > files.txt
+          else
+            git diff --name-only --diff-filter=AM "$BEFORE" "$AFTER" -- 'supabase/*.sql' | sort -V > files.txt
+          fi
+          echo "Scripts to run:"; cat files.txt
+          echo "count=$(grep -c . files.txt || true)" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for Cloudflare to publish the new photos
+        if: steps.files.outputs.count != '0' && github.event_name == 'push'
+        run: sleep 180
+
+      - name: Install psql if needed
+        if: steps.files.outputs.count != '0'
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+
+      - name: Run the scripts
+        if: steps.files.outputs.count != '0'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            echo "::group::$f"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$f"
+            echo "::endgroup::"
+          done < files.txt
+          echo "Done."
